@@ -19,7 +19,7 @@ A graphical user interface client for operators to interact with the [RF Phaser 
 This application provides an interface for operators to control the RF Phaser server.  The server provides a means to optimize RF cavity phase angle in order to maximize the amount of energy to the accelerator beam, while minimizing energy spread.  See [docs](https://github.com/JeffersonLab/phaser-client/tree/main/doc).
 
 ## Install
-This application requires a Java 11+ JVM and standard library to run.  The app requires an Oracle database ([schema setup](https://github.com/JeffersonLab/phaser-client/tree/main/container/oracle/initdb.d)) and an RF Phaser server.  Docker is used to provide a local Oracle database during development and testing.  A simple RF Phaser test server is provided in this project as well.
+The client requires Java 11 or later, an RF Phaser server, and an Oracle results database. [phaser-db](https://code.jlab.org/acc/iac/containers/db/phaser-db) maintains the [results schema](https://code.jlab.org/acc/iac/containers/db/phaser-db/-/blob/v2.0.0/container/oracle/initdb.d/02_ddl.sql) and provides an Oracle XE image for development and testing. See [Develop](#develop) to run it with the bundled test server.
 
 Download from [Releases](https://github.com/JeffersonLab/phaser-client/releases) or [build](https://github.com/JeffersonLab/phaser-client#build) the [distribution](https://github.com/JeffersonLab/phaser-client#release) yourself.
 
@@ -61,18 +61,25 @@ gradlew build
 **Note for JLab On-Site Users**: Jefferson Lab has an intercepting [proxy](https://gist.github.com/slominskir/92c25a033db93a90184a5994e71d0b78)
 
 ## Develop
-In order to iterate rapidly when making changes it's often useful to run the app directly on the local workstation, perhaps leveraging an IDE.  In this scenario run the Oracle service dependency with:
-```
-docker compose -f deps.yaml up
+Start the local Oracle XE database and follow its logs. The `phaser-db:2` image includes the schema and test accounts.
+
+```sh
+docker compose -f deps.yaml up -d
+docker compose -f deps.yaml logs -f oracle
 ```
 
-Then run the test server with:
+Wait for `DATABASE IS READY TO USE!`, then press Ctrl+C to stop following the logs. The database listens on localhost port 1521 by default. To use another port, export `PHASER_DB_PORT` before running Compose and set the same port in `db.url` in `config/client.properties`.
+
+Start the test server.
+
+```sh
+./gradlew runServer
 ```
-gradlew runServer
-```
-And run the client with:
-```
-gradlew runClient
+
+In another terminal, start the client.
+
+```sh
+./gradlew runClient
 ```
 
 **Note**: The default [configuration](https://github.com/JeffersonLab/phaser-client#configure) assumes a connection to the test server and Oracle DB on localhost and therefore `client.properties` contain:
@@ -83,6 +90,8 @@ db.url=jdbc:oracle:thin:@//localhost:1521/xepdb1
 db.user=phaser_reader
 db.password=password
 ```
+
+To discard the local test data, run `docker compose -f deps.yaml down`. The next `up` starts with a fresh database.
 
 **Note**: Javadocs can be generated with the command:
 ```
