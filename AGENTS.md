@@ -12,15 +12,15 @@ project is, its settings, and how to set it up.
   compiles, runs `spotlessCheck` (google-java-format; `./gradlew spotlessApply` formats) and the
   tests; CI runs the same. There are no unit tests yet: when you add the first, check that the
   build still passes. `./gradlew test --tests '*<Name>Test'` runs one.
-- Services: `docker compose -f deps.yaml up -d` starts Oracle XE, and the database is ready once
-  `docker logs oracle` says `DATABASE IS READY TO USE!`. Its container name (`oracle`) and host
-  ports (1521, 5500) are fixed, and `config/client.properties` expects 1521: check `docker ps`
-  and `ss -ltnp` first, and never stop another session's database to free them.
+- Services: `docker compose -f deps.yaml up -d` starts Oracle XE. Wait for
+  `docker compose -f deps.yaml logs oracle` to show `DATABASE IS READY TO USE!`. Check
+  `docker ps` and `ss -ltnp` first. For concurrent worktrees use a distinct Compose project
+  name (`-p`), set `PHASER_DB_PORT` to a free port (default 1521), and match `db.url` in
+  `config/client.properties`. Never stop another session's database to free a port.
   `./gradlew runServer` runs the test server on port 2048, and `./gradlew runClient` the client.
-- Test data: `container/oracle/initdb.d` creates the schema, users (password `password`) and
-  test data when the container is created; `docker compose -f deps.yaml down -v` deletes it,
-  and the next `up` rebuilds it. There are no migrations: put schema changes there, and describe
-  the SQL that existing databases need in the pull request.
+- Test data: the [phaser-db](https://code.jlab.org/acc/iac/containers/db/phaser-db) image
+  (`:2`) includes the schema and test accounts. Make schema changes in phaser-db.
+  `docker compose -f deps.yaml down` discards the local database. The next `up` starts fresh.
 - Outside systems: the RF Phaser server ([phaser-server](https://code.jlab.org/acc/ops/acs/certified/phaser-server)),
   stood in for by `TestServer` (`src/test/java`); the Oracle database, by the container; and the
   JLab electronic logbook (jlog), which has no stand-in. Never point the client at the real

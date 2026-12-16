@@ -1,13 +1,5 @@
 services:
   oracle:
-    image: gvenzl/oracle-xe:21.3.0
-    hostname: oracle
-    container_name: oracle
+    image: codecr.jlab.org/acc/iac/containers/db/phaser-db:2
     ports:
-      - "1521:1521"
-      - "5500:5500"
-    environment:
-      ORACLE_PASSWORD: testing
-      TZ: 'America/New_York'
-    volumes:
-      - ./container/oracle/initdb.d:/container-entrypoint-initdb.d
+      - "127.0.0.1:${PHASER_DB_PORT:-1521}:1521"
