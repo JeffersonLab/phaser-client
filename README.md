@@ -18,6 +18,14 @@ A graphical user interface client for operators to interact with the [RF Phaser 
 ## Overview
 This application provides an interface for operators to control the RF Phaser server.  The server provides a means to optimize RF cavity phase angle in order to maximize the amount of energy to the accelerator beam, while minimizing energy spread.  See [docs](https://github.com/JeffersonLab/phaser-client/tree/main/doc).
 
+### Algorithm selection
+
+New jobs default to **SKI**. The client enables **KREST** only on a server in `TEST` mode that reports a release version newer than 3.1.2 or has identified an algorithm in a job notification on this connection. Released servers through 3.1.2 silently run SKI for every job. A development build reporting 3.1.2 can demonstrate support when the client observes a running job.
+
+KREST uses fixed phase kicks. The two error limits are disabled for KREST, and the client sends their configured defaults to satisfy the [start command](doc/client-server-protocol.md#start). Kick samples apply to both algorithms.
+
+The main window shows the algorithm reported by the server. The Job Details tab reads `JOB.ALGORITHM` from Oracle. Older schemas without this column show SKI. Apply the [phaser-db migration](https://code.jlab.org/acc/iac/containers/db/phaser-db/-/blob/v2.0.0/README.md#upgrading-an-existing-results-database) before deploying a server that writes the algorithm. The local test server supports both choices and echoes the job until stopped. It does not write history.
+
 ## Install
 The client requires Java 11 or later, an RF Phaser server, and an Oracle results database. [phaser-db](https://code.jlab.org/acc/iac/containers/db/phaser-db) maintains the [results schema](https://code.jlab.org/acc/iac/containers/db/phaser-db/-/blob/v2.0.0/container/oracle/initdb.d/02_ddl.sql) and provides an Oracle XE image for development and testing. See [Develop](#develop) to run it with the bundled test server.
 

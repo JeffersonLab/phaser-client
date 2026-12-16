@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.JobRecord;
 
 /**
@@ -27,7 +28,8 @@ public class JobTableModel extends AbstractTableModel {
             "<html><center>Max Phase<br/>Error (Degrees)</center></html>",
             "<html><center>Max Momentum<br/>Error (dp/p)</center></html>",
             "<html><center>Kick<br/>Samples</center></html>",
-            "# Results"
+            "# Results",
+            "Algorithm"
           });
   List<JobRecord> records = new ArrayList<>();
 
@@ -112,11 +114,17 @@ public class JobTableModel extends AbstractTableModel {
         }
         break;
       case "<html><center>Max Phase<br/>Error (Degrees)</center></html>":
+        if (record.getAlgorithm() == Algorithm.KREST) {
+          return "N/A";
+        }
         DecimalFormat phaseErrorFormatter = new DecimalFormat("#0.##");
         float phaseError = record.getMaxPhaseError();
         value = phaseErrorFormatter.format(phaseError);
         break;
       case "<html><center>Max Momentum<br/>Error (dp/p)</center></html>":
+        if (record.getAlgorithm() == Algorithm.KREST) {
+          return "N/A";
+        }
         DecimalFormat momentumErrorFormatter = new DecimalFormat("#0.######");
         float momentumError = record.getMaxMomentumError();
         value = momentumErrorFormatter.format(momentumError);
@@ -129,6 +137,9 @@ public class JobTableModel extends AbstractTableModel {
         break;
       case "Correct":
         value = record.isCorrect() ? "Yes" : "No";
+        break;
+      case "Algorithm":
+        value = record.getAlgorithm().name();
         break;
       case "# Results":
         value = String.valueOf(record.getCount());

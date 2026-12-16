@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jlab.phaser.PhaserSwingClient;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.CavityWithLastCorrection;
 import org.jlab.phaser.model.JobFilter;
 import org.jlab.phaser.model.JobRecord;
@@ -218,6 +220,15 @@ final class OracleService {
 
       LOGGER.log(Level.FINEST, "Query Result Obtained in {0} seconds", (end - start) / 1000.0);
 
+      // Databases predating phaser-db 2 have only SKI jobs and no ALGORITHM column.
+      ResultSetMetaData columns = rs.getMetaData();
+      boolean hasAlgorithm = false;
+      for (int i = 1; i <= columns.getColumnCount(); i++) {
+        if ("ALGORITHM".equalsIgnoreCase(columns.getColumnLabel(i))) {
+          hasAlgorithm = true;
+          break;
+        }
+      }
       while (rs.next()) {
         long jobId = rs.getLong("JOB_ID");
         Date startDate = rs.getDate("START_DATE");
@@ -238,6 +249,7 @@ final class OracleService {
                 correct,
                 maxPhaseError,
                 maxMomentumError,
+                hasAlgorithm ? Algorithm.valueOf(rs.getString("ALGORITHM")) : Algorithm.SKI,
                 kickSamples,
                 numRecords));
       }

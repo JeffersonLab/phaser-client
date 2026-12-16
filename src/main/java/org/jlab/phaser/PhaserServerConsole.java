@@ -32,6 +32,11 @@ public interface PhaserServerConsole {
    */
   public void applyCorrections(BigInteger[] resultIdArray) throws CommandException;
 
+  /** Whether this connection supports KREST jobs in the current server mode. */
+  default boolean isKrestAvailable() {
+    return false;
+  }
+
   /**
    * Starts the phasing process with the supplied job specification.
    *

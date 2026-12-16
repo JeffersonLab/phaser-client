@@ -1,6 +1,7 @@
 package org.jlab.phaser.swing.generated.dialog;
 
 import java.awt.Component;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.CavityWithLastCorrection;
 import org.jlab.phaser.swing.util.FrostedGlassPane;
 import org.jlab.phaser.swing.table.CavityWithLastCorrectionTableModel;
@@ -70,6 +71,18 @@ public final class NewJobDialog extends JDialog {
 
     private void initActions() {
         okButton.setAction(new StartAction(this));
+        algorithmInput.addActionListener(e -> updateAlgorithmOptions());
+    }
+
+    private void updateAlgorithmOptions() {
+        boolean ski = algorithmInput.getSelectedItem() == Algorithm.SKI;
+        maxPhaseErrorInput.setEnabled(ski);
+        maxMomentumErrorInput.setEnabled(ski);
+        if (!algorithmInput.isEnabled()) {
+            algorithmHint.setText("KREST requires a compatible test-mode server.");
+        } else {
+            algorithmHint.setText(ski ? "" : "KREST uses fixed kicks and ignores both error limits.");
+        }
     }
 
     private void initTables() {
@@ -97,6 +110,10 @@ public final class NewJobDialog extends JDialog {
         String defaultMaxMomentumError = PhaserSwingClient.CLIENT_PROPERTIES.getProperty("default.max-momentum-error");
         String defaultKickSamples = PhaserSwingClient.CLIENT_PROPERTIES.getProperty("default.kick-samples");
 
+        algorithmInput.setEnabled(getCommandConsole().isKrestAvailable());
+        algorithmInput.setSelectedItem(Algorithm.SKI);
+        updateAlgorithmOptions();
+
         availableModel.setCavities(cavityCollection);
         scheduledModel.setCavities(new LinkedHashSet<>());
         maxPhaseErrorInput.setText(defaultMaxPhaseError);
@@ -115,7 +132,10 @@ public final class NewJobDialog extends JDialog {
 
     public JobSpecification getJob() throws ValidationException {
 
-        String maxPhaseErrorStr = maxPhaseErrorInput.getText();
+        Algorithm algorithm = (Algorithm) algorithmInput.getSelectedItem();
+        // Both limits are required on the wire. Ignore unfinished SKI edits for KREST.
+        String maxPhaseErrorStr = algorithm == Algorithm.SKI ? maxPhaseErrorInput.getText()
+                : PhaserSwingClient.CLIENT_PROPERTIES.getProperty("default.max-phase-error");
         if (maxPhaseErrorStr == null || maxPhaseErrorStr.isEmpty()) {
             throw new ValidationException("Max Phase Error must not be empty");
         }
@@ -127,29 +147,33 @@ public final class NewJobDialog extends JDialog {
             throw new ValidationException("Max Phase Error must be a number");
         }
 
-        String maxMomentumErrorStr = maxMomentumErrorInput.getText();
+        String maxMomentumErrorStr = algorithm == Algorithm.SKI ? maxMomentumErrorInput.getText()
+                : PhaserSwingClient.CLIENT_PROPERTIES.getProperty("default.max-momentum-error");
         if (maxMomentumErrorStr == null || maxMomentumErrorStr.isEmpty()) {
             throw new ValidationException("Max Momentum Error must not be empty");
         }
         float maxMomentumError;
 
-        //System.out.println("dp/p raw: " + maxMomentumErrorStr);        
         try {
             maxMomentumError = Float.valueOf(maxMomentumErrorStr);
         } catch (NumberFormatException e) {
             throw new ValidationException("Max Momentum Error must be a number");
         }
 
-        //System.out.println("dp/p float: " + maxMomentumError);        
-        if (maxMomentumError > 1 || maxMomentumError < 0.0000001) {
-            throw new ValidationException("Max Momentum Error must be between 1 and 0.000001");
+        if (!Float.isFinite(maxMomentumError) || maxMomentumError > 1 || maxMomentumError < 0.0000001f) {
+            throw new ValidationException("Max Momentum Error must be between 0.0000001 and 1");
         }
 
         String kickSamplesStr = kickSamplesInput.getText();
         if (kickSamplesStr == null || kickSamplesStr.isEmpty()) {
             throw new ValidationException("Kick Samples must not be empty");
         }
-        int kickSamples = Integer.valueOf(kickSamplesStr);
+        int kickSamples;
+        try {
+            kickSamples = Integer.parseInt(kickSamplesStr);
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Kick Samples must be an integer");
+        }
 
         boolean continuous = continuousCheckbox.isSelected();
         boolean correct = correctCheckbox.isSelected();
@@ -165,7 +189,7 @@ public final class NewJobDialog extends JDialog {
             cavityNames.add(c.getName());
         }
 
-        return new JobSpecification(correct, continuous, maxPhaseError, maxMomentumError, kickSamples, cavityNames);
+        return new JobSpecification(correct, continuous, maxPhaseError, maxMomentumError, algorithm, kickSamples, cavityNames);
     }
 
     /**
@@ -236,6 +260,7 @@ public final class NewJobDialog extends JDialog {
         kickSamplesInput = new javax.swing.JTextField();
         algorithmLabel = new javax.swing.JLabel();
         algorithmInput = new javax.swing.JComboBox<>();
+        algorithmHint = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("New Phasing Job");
@@ -439,7 +464,7 @@ public final class NewJobDialog extends JDialog {
 
         algorithmLabel.setText("Algorithm:");
 
-        algorithmInput.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "BEM Phase (cjs)", "elock Phase (Krest)" }));
+        algorithmInput.setModel(new javax.swing.DefaultComboBoxModel<>(Algorithm.values()));
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
@@ -462,6 +487,7 @@ public final class NewJobDialog extends JDialog {
                             .addComponent(algorithmInput, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(algorithmHint)
                             .addComponent(jLabel2)
                             .addComponent(jLabel4)))
                     .addComponent(continuousCheckbox)
@@ -471,9 +497,10 @@ public final class NewJobDialog extends JDialog {
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                .addContainerGap(9, Short.MAX_VALUE)
+                .addContainerGap()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(algorithmLabel)
+                    .addComponent(algorithmHint)
                     .addComponent(algorithmInput, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -493,7 +520,7 @@ public final class NewJobDialog extends JDialog {
                 .addComponent(continuousCheckbox)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(correctCheckbox)
-                .addGap(20, 20, 20))
+                .addContainerGap(20, Short.MAX_VALUE))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -677,7 +704,8 @@ public final class NewJobDialog extends JDialog {
     }//GEN-LAST:event_batchSelectButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JComboBox<String> algorithmInput;
+    private javax.swing.JLabel algorithmHint;
+    private javax.swing.JComboBox<Algorithm> algorithmInput;
     private javax.swing.JLabel algorithmLabel;
     private javax.swing.JButton allLeftButton;
     private javax.swing.JButton allRightButton;

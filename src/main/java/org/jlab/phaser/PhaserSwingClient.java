@@ -67,7 +67,7 @@ public final class PhaserSwingClient {
   public PhaserSwingClient(String host, int port)
       throws InterruptedException, InitializationException, ShutdownException {
     final PhaserClientMessageDecoder phaserDecoder = new PhaserClientMessageDecoder();
-    NettyJsonConsole jobConsole = new NettyJsonConsole();
+    NettyJsonConsole jobConsole = new NettyJsonConsole(phaserDecoder);
     OracleJdbcConsole dbConsole = new OracleJdbcConsole();
     PhaserClientFrame frame = new PhaserClientFrame(jobConsole, dbConsole);
     MultiThreadIoEventLoopGroup workerGroup =
@@ -96,7 +96,6 @@ public final class PhaserSwingClient {
           });
 
       phaserDecoder.addNotificationListener(frame);
-      phaserDecoder.addResponseListener(jobConsole);
 
       final ChannelFuture future = boot.connect(host, port).await();
 
@@ -122,6 +121,7 @@ public final class PhaserSwingClient {
         String serverVersion = jobConsole.serverVersion();
         LOGGER.log(Level.FINEST, "Server version: {0}", serverVersion);
         frame.setServerVersion(serverVersion);
+        jobConsole.checkAlgorithmSupport(serverVersion);
       } catch (CommandException e) {
         throw new InitializationException("Unable to query the server version", e);
       }
