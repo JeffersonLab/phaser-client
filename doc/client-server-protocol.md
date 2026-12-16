@@ -1,6 +1,6 @@
 # Phaser Client-Server Protocol
 
-Specification version 1.20
+Specification version 1.21
 
 ---
 - [Revision History](#revision-history)
@@ -41,6 +41,7 @@ Specification version 1.20
 | 2016-03-28 | 1.18 | Added "mode" command. Updated version and clients commands to use a response key that echos the command name. | Ryan Slominski |
 | 2016-04-05 | 1.19 | Removed live and test commands | Ryan Slominski |
 | 2026-11-02 | 1.20 | Added "warning" response. Skip is honored only in the wait between cavities, resume warns if the job isn't paused, and reconfigure isn't implemented (phaser-server #32). Converted from Word to Markdown; corrected the status error and cavity notification examples. | Claude Code (AI agent) |
+| 2026-12-16 | 1.21 | Documented job algorithm selection and notifications, the KREST test-mode restriction, and uppercase mode replies. | OpenAI Codex |
 
 ## Overview
 
@@ -132,6 +133,7 @@ Start phasing with the supplied Phaser job.
 
 There is an object attribute named job. The job attribute indicates the phasing job and has the following attributes:
 
+- **algorithm** – optional, case-sensitive string. Use `"ski"` (the default when omitted) or `"krest"`. Servers supporting selection reject any other value. KREST is available only in [test mode](#mode). A live server rejects a KREST start.
 - **correct** – true for "correct" and false for "diagnose". Indicates whether the computed correction is applied or simply logged.
 - **continuous** – true for "continuous" and false for "run once".
 - **max-phase-error** - the maximum phase angle error allowed which indicates how accurate and how invasive the phasing will be and is measured in degrees with a scale of two decimals. Note: if phasing runs continuously the server may lower the max-error for a cavity after phasing it for the first time since it will know recent phase error.
@@ -139,10 +141,14 @@ There is an object attribute named job. The job attribute indicates the phasing 
 - **kick-samples** – the number of samples per kick (not to be confused with number of kicks) in positive integer format.
 - **cavities** – a non-empty array of cavities which must not contain duplicates and each cavity must match a cavity name as specified in the CED.
 
+Both algorithms require valid `max-phase-error` and `max-momentum-error` values. Only SKI uses those limits to determine the phase kicks. KREST uses fixed kicks.
+
+Servers through 3.1.2 ignore the algorithm field and always run SKI. Check support before requesting KREST. An `ok` response alone does not confirm the algorithm.
+
 ##### Example
 
 ```json
-{"command": "start", "job": {"correct": true, "continuous": true, "max-phase-error": 10, "max-momentum-error": 1e-3, "kick-samples": 8, "cavities": ["0L03-1", "0L03-2", "0L03-3"]}}
+{"command": "start", "job": {"algorithm": "ski", "correct": true, "continuous": true, "max-phase-error": 10, "max-momentum-error": 1e-3, "kick-samples": 8, "cavities": ["0L03-1", "0L03-2", "0L03-3"]}}
 ```
 
 #### Stop
@@ -213,7 +219,7 @@ Apply the phase error corrections found in the supplied Cavity Result ID array. 
 
 ### Administrator Commands
 
-These commands are generally used by special clients and are used to control or debug the server. The main GUI client does not support any of these commands except for version.
+These commands are generally used by special clients and are used to control or debug the server. The main GUI client does not support any of these commands except for version and mode.
 
 #### Quiet
 
@@ -263,7 +269,7 @@ This command asks the server for the server version string.
 
 #### Mode
 
-This command asks the server for the current mode.
+This command asks the server for the current mode (`LIVE` or `TEST`).
 
 ##### Example
 
@@ -274,7 +280,7 @@ This command asks the server for the current mode.
 ##### Example Response
 
 ```json
-{"response": "ok", "mode": "live"}
+{"response": "ok", "mode": "LIVE"}
 ```
 
 #### Clients
@@ -344,6 +350,7 @@ When the job attribute is null (job complete) then all other attributes are to b
 - **label** – the progress label.
 - **job-id** – the job identifier (number)
 - **job** – the job object, which contains:
+  - **algorithm** – the selected algorithm, `"ski"` or `"krest"`, including when the server chose the default. Earlier SKI-only servers omit this field.
   - **correct** – true for "correct" and false for "diagnose".
   - **continuous** – true for "continuous" and false for "run once".
   - **max-phase-error** - the maximum phase angle error.
@@ -354,7 +361,7 @@ When the job attribute is null (job complete) then all other attributes are to b
 ##### Example
 
 ```json
-{"notification": "job", "job": {"correct": true, "continuous": true, "max-phase-error": 10, "max-momentum-error": 1e-3, "kick-samples": 8, "cavities": ["0L03-1", "0L03-2", "0L03-3"]}, "start": "2014-06-16T13:30:00", "paused": false, "loop": 1, "cavity": "0L03-1", "cavity-start": "2014-06-16T13:30:00", "progress": 25, "label": "0L03-1", "job-id": 47}
+{"notification": "job", "job": {"algorithm": "ski", "correct": true, "continuous": true, "max-phase-error": 10, "max-momentum-error": 1e-3, "kick-samples": 8, "cavities": ["0L03-1", "0L03-2", "0L03-3"]}, "start": "2014-06-16T13:30:00", "paused": false, "loop": 1, "cavity": "0L03-1", "cavity-start": "2014-06-16T13:30:00", "progress": 25, "label": "0L03-1", "job-id": 47}
 ```
 
 When the notification is that there is no job the message will look like:

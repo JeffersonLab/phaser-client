@@ -16,6 +16,7 @@ import io.netty.util.internal.logging.JdkLoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
+import java.time.LocalDateTime;
 import java.util.logging.LogManager;
 import javax.json.Json;
 import javax.json.JsonObject;
@@ -84,17 +85,49 @@ public class TestServer {
 
         switch (command) {
           case "version":
-            context.write("{\"response\": \"ok\", \"version\": \"Test-Server 0.2.0\"}\n");
+            // Simulate a release newer than the last SKI-only server (3.1.2).
+            context.write("{\"response\":\"ok\",\"version\":\"3.2.0\"}\n");
+            break;
+          case "mode":
+            context.write("{\"response\":\"ok\",\"mode\":\"TEST\"}\n");
             break;
           case "cavities":
             context.write(
                 "{\"response\": \"ok\", \"cavities\": [\"3L01-1\", \"2L26-8\", \"2L26-7\", \"2L02-1\", \"1L26-8\", \"1L04-1\", \"0L03-1\", \"0L03-2\", \"0L03-3\", \"0L03-4\", \"1L05-1\"]}\n");
             break;
           case "start":
+            JsonObject job = obj.getJsonObject("job");
+            String algorithm =
+                job.containsKey("algorithm") ? job.getString("algorithm", "") : "ski";
+            if (!"ski".equals(algorithm) && !"krest".equals(algorithm)) {
+              context.write("{\"response\":\"error\",\"message\":\"Invalid algorithm\"}\n");
+              break;
+            }
+            String now =
+                LocalDateTime.now()
+                    .withNano(0)
+                    .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            JsonObject notice =
+                Json.createObjectBuilder()
+                    .add("notification", "job")
+                    .add("job", Json.createObjectBuilder(job).add("algorithm", algorithm))
+                    .add("job-id", 1)
+                    .add("start", now)
+                    .add("paused", false)
+                    .add("loop", 1)
+                    .add("cavity", job.getJsonArray("cavities").getString(0))
+                    .add("cavity-start", now)
+                    .add("progress", 0)
+                    .build();
+            context.write(notice + "\n");
+            context.write("{\"response\":\"ok\"}\n");
+            break;
+          case "stop":
+            context.write("{\"notification\":\"job\",\"job\":null}\n");
             context.write("{\"response\": \"ok\"}\n");
             break;
           default:
-            System.out.println("Unknown command: " + command);
+            context.write("{\"response\":\"error\",\"message\":\"Unsupported test command\"}\n");
         }
 
         context.flush();
@@ -119,23 +152,6 @@ public class TestServer {
       // Idle scenario
       context.writeAndFlush("{\"notification\": \"status\", \"message\": \"Hello from Server\"}\n");
       context.writeAndFlush("{\"notification\": \"job\", \"job\": null}\n");
-
-      // Paused scenario
-      // context.writeAndFlush("{\"notification\": \"status\", \"name\": \"paused\"}\n");
-      // context.writeAndFlush("{\"notification\": \"job\", \"job\": {\"correct\": true,
-      // \"continuous\": true, \"max-error\": 35.75, \"cavities\": [\"0L03-1\", \"0L03-2\",
-      // \"0L03-3\"]}, \"start\": \"2014-06-25T13:30:00\"}\n");
-      // context.writeAndFlush("{\"notification\": \"loop\", \"count\": 1}\n");
-      // context.writeAndFlush("{\"notification\": \"cavity\", \"name\": \"0L03-1\", \"start\":
-      // \"2014-06-25T13:30:00\"}\n");
-      // Working scenario
-      // context.writeAndFlush("{\"notification\": \"status\", \"name\": \"working\"}\n");
-      // context.writeAndFlush("{\"notification\": \"job\", \"job\": {\"correct\": true,
-      // \"continuous\": true, \"max-error\": 35.75, \"cavities\": [\"0L03-1\", \"0L03-2\",
-      // \"0L03-3\"]}, \"start\": \"2014-06-25T13:30:00\"}\n");
-      // context.writeAndFlush("{\"notification\": \"loop\", \"count\": 1}\n");
-      // context.writeAndFlush("{\"notification\": \"cavity\", \"name\": \"0L03-1\", \"start\":
-      // \"2014-06-25T13:30:00\"}\n");
     }
   }
 

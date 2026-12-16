@@ -22,6 +22,7 @@ import java.util.logging.Level;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import org.jlab.phaser.PhaserServerConsole;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.JobSpecification;
 import org.jlab.phaser.NotificationListener;
 import org.jlab.phaser.DatabaseConsole;
@@ -376,9 +377,11 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
                                 progress);
                     }
 
-                    DecimalFormat formatter = new DecimalFormat();
-                    maxPhaseError = formatter.format(job.getMaxPhaseError()) + " degrees";
-                    maxMomentumError = String.valueOf(job.getMaxMomentumError()) + " dp/p"; // Unformatted
+                    if (job.getAlgorithm() == Algorithm.SKI) {
+                        DecimalFormat formatter = new DecimalFormat();
+                        maxPhaseError = formatter.format(job.getMaxPhaseError()) + " degrees";
+                        maxMomentumError = String.valueOf(job.getMaxMomentumError()) + " dp/p";
+                    }
                     kickSamples = String.valueOf(job.getKickSamples());
                     continuous = job.isContinuous() ? "Yes" : "No";
                     correct = job.isCorrect() ? "Yes" : "No";
@@ -392,6 +395,7 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
                     ((ProgressCavityTableModel) cavitiesTable.getModel()).updateHeading(-1);
                 }
 
+                algorithmValue.setText(job == null ? "N/A" : job.getAlgorithm().name());
                 maxPhaseErrorValue.setText(maxPhaseError);
                 maxMomentumErrorValue.setText(maxMomentumError);
                 kickSamplesValue.setText(kickSamples);
@@ -764,29 +768,25 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
             .addGroup(settingsPanelLayout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(settingsPanelLayout.createSequentialGroup()
-                        .addComponent(algorithmLabel)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(algorithmValue))
-                    .addGroup(settingsPanelLayout.createSequentialGroup()
-                        .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(continuousLabel)
-                            .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(jLabel1)
-                                .addComponent(jLabel15, javax.swing.GroupLayout.Alignment.TRAILING)
-                                .addComponent(jLabel3, javax.swing.GroupLayout.Alignment.TRAILING)
-                                .addComponent(jLabel2, javax.swing.GroupLayout.Alignment.TRAILING)
-                                .addComponent(jLabel7, javax.swing.GroupLayout.Alignment.TRAILING))
-                            .addComponent(correctLabel))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(maxPhaseErrorValue)
-                            .addComponent(continuousValue)
-                            .addComponent(correctValue)
-                            .addComponent(jobStartValue)
-                            .addComponent(jobNumberValue)
-                            .addComponent(maxMomentumErrorValue)
-                            .addComponent(kickSamplesValue))))
+                    .addComponent(algorithmLabel)
+                    .addComponent(continuousLabel)
+                    .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(jLabel1)
+                        .addComponent(jLabel15, javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addComponent(jLabel3, javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addComponent(jLabel2, javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addComponent(jLabel7, javax.swing.GroupLayout.Alignment.TRAILING))
+                    .addComponent(correctLabel))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(settingsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(algorithmValue)
+                    .addComponent(maxPhaseErrorValue)
+                    .addComponent(continuousValue)
+                    .addComponent(correctValue)
+                    .addComponent(jobStartValue)
+                    .addComponent(jobNumberValue)
+                    .addComponent(maxMomentumErrorValue)
+                    .addComponent(kickSamplesValue))
                 .addGap(76, 76, 76))
         );
         settingsPanelLayout.setVerticalGroup(

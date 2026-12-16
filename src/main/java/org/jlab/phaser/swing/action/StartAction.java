@@ -7,6 +7,7 @@ import java.util.logging.Logger;
 import javax.swing.AbstractAction;
 import javax.swing.JOptionPane;
 import org.jlab.phaser.exception.PhaserException;
+import org.jlab.phaser.exception.ValidationException;
 import org.jlab.phaser.model.JobSpecification;
 import org.jlab.phaser.swing.generated.dialog.NewJobDialog;
 import org.jlab.phaser.swing.worker.MinimumExecutionSwingWorker;
@@ -36,12 +37,19 @@ public final class StartAction extends AbstractAction {
 
   @Override
   public void actionPerformed(ActionEvent e) {
+    JobSpecification job;
+    try {
+      job = dialog.getJob();
+    } catch (ValidationException ex) {
+      JOptionPane.showMessageDialog(
+          dialog, ex.getMessage(), "Unable to start phasing", JOptionPane.ERROR_MESSAGE);
+      return;
+    }
     dialog.queueShowModalWait();
     new MinimumExecutionSwingWorker<Void, Void>() {
 
       @Override
       protected Void doWithMinimumExecution() throws PhaserException {
-        JobSpecification job = dialog.getJob();
         dialog.getCommandConsole().start(job);
         return null;
       }

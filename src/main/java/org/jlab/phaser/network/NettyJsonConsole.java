@@ -2,28 +2,30 @@ package org.jlab.phaser.network;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
+import java.lang.module.ModuleDescriptor.Version;
+import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.text.DecimalFormat;
 import java.util.LinkedHashSet;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.json.Json;
 import javax.json.JsonArray;
 import javax.json.JsonObject;
 import javax.json.JsonString;
 import javax.json.JsonValue;
 import org.jlab.phaser.PhaserServerConsole;
 import org.jlab.phaser.exception.CommandException;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.JobSpecification;
 
 /**
  * An implementation of a PhaserServerConsole which leverages the Netty network library to do the
  * heavy lifting.
  *
- * <p>This class also implements ResponseListener and should be registered as a response listener so
- * that it can check for "ok" responses and returned data.
+ * <p>Register the console as a response listener or supply the decoder at construction.
  *
  * @author ryans
  */
@@ -32,6 +34,40 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
   private static final Logger LOGGER = Logger.getLogger(NettyJsonConsole.class.getName());
   private static final long RESPONSE_POLL_SECONDS = 5;
   private Channel channel = null;
+  private final PhaserClientMessageDecoder decoder;
+  private boolean testMode;
+  private boolean newerThanSkiOnlyRelease;
+
+  /** For callers that register response listeners separately. */
+  public NettyJsonConsole() {
+    decoder = null;
+  }
+
+  /** Register with the decoder that receives job notifications on this connection. */
+  public NettyJsonConsole(PhaserClientMessageDecoder decoder) {
+    this.decoder = decoder;
+    decoder.addResponseListener(this);
+  }
+
+  /** Check once at connection time. Mode is fixed for the life of the server. */
+  public void checkAlgorithmSupport(String version) {
+    // Released servers through 3.1.2 silently run SKI for any start request.
+    newerThanSkiOnlyRelease =
+        version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")
+            && Version.parse(version).compareTo(Version.parse("3.1.2")) > 0;
+    try {
+      JsonObject response = sendCommand("{\"command\":\"mode\"}\n");
+      testMode = "TEST".equals(response.getString("mode", ""));
+    } catch (CommandException ex) {
+      testMode = false;
+      LOGGER.log(Level.WARNING, "Could not determine server mode. KREST disabled.", ex);
+    }
+  }
+
+  @Override
+  public boolean isKrestAvailable() {
+    return testMode && (newerThanSkiOnlyRelease || (decoder != null && decoder.reportsAlgorithm()));
+  }
 
   /** The response queue should have either zero or one response in it at any given time. */
   private final BlockingQueue<JsonObject> responseQueue = new LinkedBlockingQueue<>(1);
@@ -139,29 +175,21 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
 
   @Override
   public void start(JobSpecification job) throws CommandException {
-    DecimalFormat decimalFormat = new DecimalFormat("0.0#####");
-    StringBuilder builder = new StringBuilder();
-    builder.append("{\"correct\": ");
-    builder.append(job.isCorrect());
-    builder.append(", \"continuous\": ");
-    builder.append(job.isContinuous());
-    builder.append(", \"max-phase-error\": ");
-    builder.append(decimalFormat.format(job.getMaxPhaseError()));
-    builder.append(", \"max-momentum-error\": ");
-    builder.append(decimalFormat.format(job.getMaxMomentumError()));
-    builder.append(", \"kick-samples\": ");
-    builder.append(job.getKickSamples());
-    builder.append(", \"cavities\": [");
-    for (String cavity : job.getCavities()) {
-      builder.append("\"");
-      builder.append(cavity);
-      builder.append("\", ");
+    if (job.getAlgorithm() == Algorithm.KREST && !isKrestAvailable()) {
+      throw new CommandException("KREST requires a test-mode server with algorithm support.");
     }
-    int lastCommaIndex = builder.lastIndexOf(",");
-    builder.delete(lastCommaIndex, lastCommaIndex + 1);
-    builder.append("]}");
-
-    String command = "{\"command\": \"start\", \"job\": " + builder.toString() + "}\n";
+    JsonObject specification =
+        Json.createObjectBuilder()
+            .add("algorithm", job.getAlgorithm().wireName())
+            .add("correct", job.isCorrect())
+            .add("continuous", job.isContinuous())
+            .add("max-phase-error", new BigDecimal(Float.toString(job.getMaxPhaseError())))
+            .add("max-momentum-error", new BigDecimal(Float.toString(job.getMaxMomentumError())))
+            .add("kick-samples", job.getKickSamples())
+            .add("cavities", Json.createArrayBuilder(job.getCavities()))
+            .build();
+    String command =
+        Json.createObjectBuilder().add("command", "start").add("job", specification).build() + "\n";
 
     LOGGER.log(Level.FINEST, "Client Command: {0}", command);
 

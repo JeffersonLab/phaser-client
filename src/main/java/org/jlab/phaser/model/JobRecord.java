@@ -20,7 +20,32 @@ public final class JobRecord {
   private final float maxPhaseError;
   private final float maxMomentumError;
   private final int kickSamples;
+  private final Algorithm algorithm;
   private final long count;
+
+  /** Create a job with the original SKI algorithm. */
+  public JobRecord(
+      long id,
+      Date startDate,
+      Date endDate,
+      boolean continuous,
+      boolean correct,
+      float maxPhaseError,
+      float maxMomentumError,
+      int kickSamples,
+      long count) {
+    this(
+        id,
+        startDate,
+        endDate,
+        continuous,
+        correct,
+        maxPhaseError,
+        maxMomentumError,
+        Algorithm.SKI,
+        kickSamples,
+        count);
+  }
 
   /**
    * Create a new JobRecord.
@@ -32,6 +57,7 @@ public final class JobRecord {
    * @param continuous true for continuous running, false for once-and-done
    * @param maxPhaseError The maximum phase angle error
    * @param maxMomentumError The maximum momentum error (dp/p)
+   * @param algorithm The measurement algorithm
    * @param kickSamples The number of samples per kick
    * @param count The number of results
    */
@@ -43,6 +69,7 @@ public final class JobRecord {
       boolean correct,
       float maxPhaseError,
       float maxMomentumError,
+      Algorithm algorithm,
       int kickSamples,
       long count) {
     this.id = id;
@@ -52,6 +79,7 @@ public final class JobRecord {
     this.continuous = continuous;
     this.maxPhaseError = maxPhaseError;
     this.maxMomentumError = maxMomentumError;
+    this.algorithm = algorithm;
     this.kickSamples = kickSamples;
     this.count = count;
   }
@@ -63,6 +91,10 @@ public final class JobRecord {
    */
   public float getMaxMomentumError() {
     return maxMomentumError;
+  }
+
+  public Algorithm getAlgorithm() {
+    return algorithm;
   }
 
   /**

@@ -18,7 +18,20 @@ public final class JobSpecification {
   private final float maxPhaseError;
   private final float maxMomentumError;
   private final int kickSamples;
+  private final Algorithm algorithm;
   private final LinkedHashSet<String> cavities;
+
+  /** Create a job with the original SKI algorithm. */
+  public JobSpecification(
+      boolean correct,
+      boolean continuous,
+      float maxPhaseError,
+      float maxMomentumError,
+      int kickSamples,
+      LinkedHashSet<String> cavities) {
+    this(
+        correct, continuous, maxPhaseError, maxMomentumError, Algorithm.SKI, kickSamples, cavities);
+  }
 
   /**
    * Create a new JobSpecification.
@@ -27,6 +40,7 @@ public final class JobSpecification {
    * @param continuous true for continuous, false for once-and-done
    * @param maxPhaseError Initial maximum phase error
    * @param maxMomentumError Initial maximum momentum error
+   * @param algorithm The measurement algorithm
    * @param kickSamples Number of samples per kick
    * @param cavities The ordered set of cavities to phase
    */
@@ -35,12 +49,14 @@ public final class JobSpecification {
       boolean continuous,
       float maxPhaseError,
       float maxMomentumError,
+      Algorithm algorithm,
       int kickSamples,
       LinkedHashSet<String> cavities) {
     this.correct = correct;
     this.continuous = continuous;
     this.maxPhaseError = maxPhaseError;
     this.maxMomentumError = maxMomentumError;
+    this.algorithm = algorithm;
     this.kickSamples = kickSamples;
     // A copy is made to preserve immutability
     this.cavities = new LinkedHashSet<>(cavities);
@@ -81,6 +97,10 @@ public final class JobSpecification {
    */
   public float getMaxMomentumError() {
     return maxMomentumError;
+  }
+
+  public Algorithm getAlgorithm() {
+    return algorithm;
   }
 
   /**

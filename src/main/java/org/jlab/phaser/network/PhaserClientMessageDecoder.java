@@ -13,6 +13,7 @@ import javax.json.JsonObject;
 import javax.json.JsonString;
 import javax.json.JsonValue;
 import org.jlab.phaser.NotificationListener;
+import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.JobSpecification;
 
 /**
@@ -23,6 +24,13 @@ import org.jlab.phaser.model.JobSpecification;
 public class PhaserClientMessageDecoder extends ChannelInboundHandlerAdapter {
 
   private static final Logger LOGGER = Logger.getLogger(PhaserClientMessageDecoder.class.getName());
+
+  // Development builds can report the same version as the last SKI-only release.
+  private volatile boolean reportsAlgorithm;
+
+  boolean reportsAlgorithm() {
+    return reportsAlgorithm;
+  }
 
   private final List<NotificationListener> notificationListeners = new ArrayList<>();
   private final List<ResponseListener> responseListeners = new ArrayList<>();
@@ -208,9 +216,20 @@ public class PhaserClientMessageDecoder extends ChannelInboundHandlerAdapter {
             for (JsonValue value : cavitiesArray) {
               cavities.add(((JsonString) value).getString());
             }
+            Algorithm algorithm = Algorithm.SKI;
+            if (jobJson.containsKey("algorithm")) {
+              algorithm = Algorithm.fromWireName(jobJson.getString("algorithm"));
+              reportsAlgorithm = true;
+            }
             job =
                 new JobSpecification(
-                    correct, continuous, maxPhaseError, maxMomentumError, kickSamples, cavities);
+                    correct,
+                    continuous,
+                    maxPhaseError,
+                    maxMomentumError,
+                    algorithm,
+                    kickSamples,
+                    cavities);
 
             if (json.containsKey("job-id") && !json.isNull("job-id")) {
               jobId = json.getJsonNumber("job-id").longValueExact();
