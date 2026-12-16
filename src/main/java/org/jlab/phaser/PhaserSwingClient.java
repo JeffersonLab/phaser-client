@@ -24,6 +24,7 @@ import org.jlab.phaser.db.OracleJdbcConsole;
 import org.jlab.phaser.exception.CommandException;
 import org.jlab.phaser.exception.InitializationException;
 import org.jlab.phaser.exception.ShutdownException;
+import org.jlab.phaser.model.ServerMode;
 import org.jlab.phaser.network.JsonDecoder;
 import org.jlab.phaser.network.NettyJsonConsole;
 import org.jlab.phaser.network.PhaserClientMessageDecoder;
@@ -97,10 +98,12 @@ public final class PhaserSwingClient {
 
       phaserDecoder.addNotificationListener(frame);
 
+      String endpoint =
+          (host.contains(":") && !host.startsWith("[") ? "[" + host + "]" : host) + ":" + port;
       final ChannelFuture future = boot.connect(host, port).await();
 
       if (!future.isSuccess()) {
-        throw new InitializationException("Unable to connect to server", future.cause());
+        throw new InitializationException("Unable to connect to " + endpoint, future.cause());
       }
 
       channel = future.channel();
@@ -117,10 +120,10 @@ public final class PhaserSwingClient {
             }
           });
 
+      String serverVersion;
       try {
-        String serverVersion = jobConsole.serverVersion();
+        serverVersion = jobConsole.serverVersion();
         LOGGER.log(Level.FINEST, "Server version: {0}", serverVersion);
-        frame.setServerVersion(serverVersion);
         jobConsole.checkAlgorithmSupport(serverVersion);
       } catch (CommandException e) {
         throw new InitializationException("Unable to query the server version", e);
@@ -134,6 +137,8 @@ public final class PhaserSwingClient {
       }
       LOGGER.log(Level.FINEST, "Done Fetching cavities");
 
+      ServerMode mode = jobConsole.serverMode();
+      EventQueue.invokeLater(() -> frame.setConnection(endpoint, serverVersion, mode));
       show(frame);
 
       // Main thread waits here until connection is closed
@@ -178,6 +183,10 @@ public final class PhaserSwingClient {
    * @param args the command line arguments
    */
   public static void main(String[] args) {
+    if (args.length == 1 && "--help".equals(args[0])) {
+      System.out.println(ServerEndpoint.USAGE);
+      return;
+    }
     try (InputStream propStream =
             PhaserSwingClient.class.getClassLoader().getResourceAsStream("client.properties");
         InputStream releaseStream =
@@ -210,10 +219,17 @@ public final class PhaserSwingClient {
       // Configure Netty to use JUL
       InternalLoggerFactory.setDefaultFactory(JdkLoggerFactory.INSTANCE);
 
-      String host = CLIENT_PROPERTIES.getProperty("server.host");
-      int port = Integer.parseInt(CLIENT_PROPERTIES.getProperty("server.port"));
+      ServerEndpoint endpoint;
+      try {
+        endpoint = ServerEndpoint.parse(args, CLIENT_PROPERTIES);
+      } catch (IllegalArgumentException e) {
+        System.err.println(e.getMessage());
+        System.err.println(ServerEndpoint.USAGE);
+        System.exit(2);
+        return;
+      }
 
-      new PhaserSwingClient(host, port);
+      new PhaserSwingClient(endpoint.host, endpoint.port);
       LOGGER.log(Level.FINEST, "Shutdown completed successfully");
     } catch (IOException e) {
       LOGGER.log(Level.SEVERE, "Unable to load client properties", e);

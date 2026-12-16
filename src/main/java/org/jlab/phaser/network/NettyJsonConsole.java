@@ -20,6 +20,7 @@ import org.jlab.phaser.PhaserServerConsole;
 import org.jlab.phaser.exception.CommandException;
 import org.jlab.phaser.model.Algorithm;
 import org.jlab.phaser.model.JobSpecification;
+import org.jlab.phaser.model.ServerMode;
 
 /**
  * An implementation of a PhaserServerConsole which leverages the Netty network library to do the
@@ -226,6 +227,24 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
     JsonObject response = sendCommand(command);
 
     return parseServerVersion(response);
+  }
+
+  @Override
+  public ServerMode serverMode() {
+    try {
+      JsonObject response = sendCommand("{\"command\":\"mode\"}\n");
+      String mode = response.getString("mode", "");
+      if ("LIVE".equalsIgnoreCase(mode)) {
+        return ServerMode.LIVE;
+      }
+      if ("TEST".equalsIgnoreCase(mode)) {
+        return ServerMode.TEST;
+      }
+      LOGGER.warning("Server returned an unrecognized operating mode");
+    } catch (CommandException e) {
+      LOGGER.log(Level.WARNING, "Unable to determine the server mode", e);
+    }
+    return ServerMode.UNKNOWN;
   }
 
   @Override

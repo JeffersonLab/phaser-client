@@ -7,10 +7,15 @@
 #
 
 RHEL9=opsl90
-if [ "${HOST_ARCH}" != "rhel-9-x86_64"  ]
-then
-  CMD="ssh -q ${RHEL9} /cs/certified/apps/phaser/PRO/bin/phaser-client"
-else
-  CMD="/cs/certified/apps/phaser/PRO/bin/phaser-client"
+client=/cs/certified/apps/phaser/PRO/bin/phaser-client
+if [[ "$HOST_ARCH" == "rhel-9-x86_64" ]]; then
+  exec "$client" "$@"
 fi
-$CMD
+
+# SSH sends a single command string to the remote shell. Quote each argument there too.
+command="$client"
+for arg in "$@"; do
+  printf -v quoted '%q' "$arg"
+  command+=" $quoted"
+done
+exec ssh -q "$RHEL9" "$command"
