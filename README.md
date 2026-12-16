@@ -20,7 +20,9 @@ This application provides an interface for operators to control the RF Phaser se
 
 ### Algorithm selection
 
-New jobs default to **SKI**. The client enables **KREST** only on a server in `TEST` mode that reports a release version newer than 3.1.2 or has identified an algorithm in a job notification on this connection. Released servers through 3.1.2 silently run SKI for every job. A development build reporting 3.1.2 can demonstrate support when the client observes a running job.
+New jobs default to **SKI**. The client enables **KREST** when the server reports a release version newer than 3.1.2 or identifies an algorithm in a job notification on this connection. Released servers through 3.1.2 silently run SKI for every job. A development build reporting 3.1.2 can demonstrate support when the client observes a running job.
+
+The server decides whether to accept KREST in its current mode. If the server rejects a job, the client shows the error and leaves the dialog open. It never retries with SKI.
 
 KREST uses fixed phase kicks. The two error limits are disabled for KREST, and the client sends their configured defaults to satisfy the [start command](doc/client-server-protocol.md#start). Kick samples apply to both algorithms.
 

@@ -79,7 +79,7 @@ public final class NewJobDialog extends JDialog {
         maxPhaseErrorInput.setEnabled(ski);
         maxMomentumErrorInput.setEnabled(ski);
         if (!algorithmInput.isEnabled()) {
-            algorithmHint.setText("KREST requires a compatible test-mode server.");
+            algorithmHint.setText("KREST needs confirmed algorithm support.");
         } else {
             algorithmHint.setText(ski ? "" : "KREST uses fixed kicks and ignores both error limits.");
         }
