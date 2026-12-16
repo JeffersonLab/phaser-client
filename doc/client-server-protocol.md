@@ -41,7 +41,7 @@ Specification version 1.21
 | 2016-03-28 | 1.18 | Added "mode" command. Updated version and clients commands to use a response key that echos the command name. | Ryan Slominski |
 | 2016-04-05 | 1.19 | Removed live and test commands | Ryan Slominski |
 | 2026-11-02 | 1.20 | Added "warning" response. Skip is honored only in the wait between cavities, resume warns if the job isn't paused, and reconfigure isn't implemented (phaser-server #32). Converted from Word to Markdown; corrected the status error and cavity notification examples. | Claude Code (AI agent) |
-| 2026-12-16 | 1.21 | Documented job algorithm selection and notifications, the KREST test-mode restriction, and uppercase mode replies. | OpenAI Codex |
+| 2026-12-16 | 1.21 | Documented job algorithm selection and notifications, server enforcement of live-mode restrictions, and uppercase mode replies. | OpenAI Codex |
 
 ## Overview
 
@@ -133,7 +133,7 @@ Start phasing with the supplied Phaser job.
 
 There is an object attribute named job. The job attribute indicates the phasing job and has the following attributes:
 
-- **algorithm** – optional, case-sensitive string. Use `"ski"` (the default when omitted) or `"krest"`. Servers supporting selection reject any other value. KREST is available only in [test mode](#mode). A live server rejects a KREST start.
+- **algorithm** – optional, case-sensitive string. Use `"ski"` (the default when omitted) or `"krest"`. Servers supporting selection reject any other value. The server decides whether KREST is allowed in the current [mode](#mode). Servers that restrict KREST to test mode return an error for a live KREST start.
 - **correct** – true for "correct" and false for "diagnose". Indicates whether the computed correction is applied or simply logged.
 - **continuous** – true for "continuous" and false for "run once".
 - **max-phase-error** - the maximum phase angle error allowed which indicates how accurate and how invasive the phasing will be and is measured in degrees with a scale of two decimals. Note: if phasing runs continuously the server may lower the max-error for a cavity after phasing it for the first time since it will know recent phase error.
@@ -219,7 +219,7 @@ Apply the phase error corrections found in the supplied Cavity Result ID array. 
 
 ### Administrator Commands
 
-These commands are generally used by special clients and are used to control or debug the server. The main GUI client does not support any of these commands except for version and mode.
+These commands are generally used by special clients and are used to control or debug the server. The main GUI client uses only the version command in this group.
 
 #### Quiet
 

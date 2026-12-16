@@ -23,7 +23,7 @@ public class AlgorithmSelectionTest {
   private final NettyJsonConsole console = new NettyJsonConsole(decoder);
   private final EmbeddedChannel server = new EmbeddedChannel(new TestServer.TestServerHandler());
   private final EmbeddedChannel client;
-  private String mode = "TEST";
+  private String startError;
   private JsonObject lastRequest;
   private JsonObject lastNotice;
 
@@ -36,9 +36,12 @@ public class AlgorithmSelectionTest {
                 String command = (String) message;
                 assertTrue(command.endsWith("\n"));
                 lastRequest = parse(command);
-                if ("mode".equals(lastRequest.getString("command")) && !"TEST".equals(mode)) {
+                if ("start".equals(lastRequest.getString("command")) && startError != null) {
                   client.writeInbound(
-                      Json.createObjectBuilder().add("response", "ok").add("mode", mode).build());
+                      Json.createObjectBuilder()
+                          .add("response", "error")
+                          .add("message", startError)
+                          .build());
                 } else {
                   server.writeInbound(command);
                   drainServer();
@@ -80,6 +83,7 @@ public class AlgorithmSelectionTest {
   @Test
   public void roundTripBothAlgorithms() throws Exception {
     console.checkAlgorithmSupport(console.serverVersion());
+    assertEquals("version", lastRequest.getString("command"));
     assertTrue(console.isKrestAvailable());
     for (Algorithm algorithm : Algorithm.values()) {
       console.start(job(algorithm));
@@ -97,10 +101,11 @@ public class AlgorithmSelectionTest {
 
   @Test
   public void originalJobConstructorStillStartsSki() throws Exception {
+    assertBlocked();
     console.start(
         new JobSpecification(false, false, 10, 0.001f, 8, new LinkedHashSet<>(List.of("0L03-1"))));
     assertEquals("ski", lastRequest.getJsonObject("job").getString("algorithm"));
-    assertFalse(console.isKrestAvailable());
+    assertTrue(console.isKrestAvailable());
   }
 
   @Test
@@ -116,13 +121,14 @@ public class AlgorithmSelectionTest {
   }
 
   @Test
-  public void liveAndUnknownModesBlockKrestEvenWithAlgorithmNotifications() throws Exception {
-    for (String value : List.of("LIVE", "unknown")) {
-      mode = value;
-      console.checkAlgorithmSupport("4.0.0");
-      console.start(job(Algorithm.SKI));
-      assertBlocked();
-    }
+  public void serverCanRejectLiveKrestWithoutClientRetryingAsSki() throws Exception {
+    startError = "The krest algorithm can't run in live mode";
+    console.checkAlgorithmSupport("4.0.0");
+    CommandException error =
+        assertThrows(CommandException.class, () -> console.start(job(Algorithm.KREST)));
+    assertTrue(error.getMessage().contains(startError));
+    assertEquals("krest", lastRequest.getJsonObject("job").getString("algorithm"));
+    assertTrue(lastNotice.isNull("job"));
   }
 
   private void assertBlocked() {

@@ -32,7 +32,7 @@ public interface PhaserServerConsole {
    */
   public void applyCorrections(BigInteger[] resultIdArray) throws CommandException;
 
-  /** Whether this connection supports KREST jobs in the current server mode. */
+  /** Whether the server understands algorithm selection. It can still reject a KREST job. */
   default boolean isKrestAvailable() {
     return false;
   }

@@ -35,7 +35,6 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
   private static final long RESPONSE_POLL_SECONDS = 5;
   private Channel channel = null;
   private final PhaserClientMessageDecoder decoder;
-  private boolean testMode;
   private boolean newerThanSkiOnlyRelease;
 
   /** For callers that register response listeners separately. */
@@ -49,24 +48,17 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
     decoder.addResponseListener(this);
   }
 
-  /** Check once at connection time. Mode is fixed for the life of the server. */
+  /** Record version support at connection time. The server decides which jobs it accepts. */
   public void checkAlgorithmSupport(String version) {
     // Released servers through 3.1.2 silently run SKI for any start request.
     newerThanSkiOnlyRelease =
         version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")
             && Version.parse(version).compareTo(Version.parse("3.1.2")) > 0;
-    try {
-      JsonObject response = sendCommand("{\"command\":\"mode\"}\n");
-      testMode = "TEST".equals(response.getString("mode", ""));
-    } catch (CommandException ex) {
-      testMode = false;
-      LOGGER.log(Level.WARNING, "Could not determine server mode. KREST disabled.", ex);
-    }
   }
 
   @Override
   public boolean isKrestAvailable() {
-    return testMode && (newerThanSkiOnlyRelease || (decoder != null && decoder.reportsAlgorithm()));
+    return newerThanSkiOnlyRelease || (decoder != null && decoder.reportsAlgorithm());
   }
 
   /** The response queue should have either zero or one response in it at any given time. */
@@ -176,7 +168,7 @@ public class NettyJsonConsole implements PhaserServerConsole, ResponseListener {
   @Override
   public void start(JobSpecification job) throws CommandException {
     if (job.getAlgorithm() == Algorithm.KREST && !isKrestAvailable()) {
-      throw new CommandException("KREST requires a test-mode server with algorithm support.");
+      throw new CommandException("The server has not confirmed support for algorithm selection.");
     }
     JsonObject specification =
         Json.createObjectBuilder()
