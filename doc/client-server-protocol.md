@@ -219,7 +219,7 @@ Apply the phase error corrections found in the supplied Cavity Result ID array. 
 
 ### Administrator Commands
 
-These commands are generally used by special clients and are used to control or debug the server. The main GUI client uses only the version command in this group.
+These commands are generally used by special clients and are used to control or debug the server. The main GUI client uses the version and mode commands in this group.
 
 #### Quiet
 
@@ -269,7 +269,7 @@ This command asks the server for the server version string.
 
 #### Mode
 
-This command asks the server for the current mode (`LIVE` or `TEST`).
+This command asks the server for the current mode (`LIVE` or `TEST`). The GUI queries it at startup for display. If the mode is unavailable or unrecognized, the GUI displays `MODE UNKNOWN`.
 
 ##### Example
 

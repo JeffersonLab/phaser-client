@@ -27,6 +27,7 @@ import org.jlab.phaser.model.JobSpecification;
 import org.jlab.phaser.NotificationListener;
 import org.jlab.phaser.DatabaseConsole;
 import org.jlab.phaser.model.PhaserJobState;
+import org.jlab.phaser.model.ServerMode;
 import org.jlab.phaser.swing.worker.InitializeResultsDialogWorker;
 import org.jlab.phaser.swing.worker.JobsWorker;
 import org.jlab.phaser.swing.action.PauseAction;
@@ -78,6 +79,7 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
         this.databaseConsole = databaseConsole;
         initComponents();
         initActions();
+        initConnectionPanel();
         initState();
     }
 
@@ -118,12 +120,44 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
         skipButton.setAction(new SkipAction(this));
     }
 
+    private void initConnectionPanel() {
+        connectionPanel.setBackground(new Color(38, 55, 73));
+        modeLabel.setOpaque(true);
+        for (JLabel label : new JLabel[] {modeLabel, endpointLabel, versionLabel}) {
+            label.setForeground(Color.WHITE);
+            label.setBorder(javax.swing.BorderFactory.createEmptyBorder(9, 14, 9, 14));
+        }
+        modeLabel.setFont(modeLabel.getFont().deriveFont(java.awt.Font.BOLD, 15f));
+        endpointLabel.setFont(endpointLabel.getFont().deriveFont(java.awt.Font.BOLD, 14f));
+    }
+
+    /** Show the endpoint used for this connection and the server's own version and mode. */
+    public void setConnection(String endpoint, String version, ServerMode mode) {
+        String modeText = mode == ServerMode.UNKNOWN ? "MODE UNKNOWN" : mode.name();
+        modeLabel.setText(modeText);
+        switch (mode) {
+            case LIVE:
+                modeLabel.setBackground(new Color(170, 39, 49));
+                break;
+            case TEST:
+                modeLabel.setBackground(new Color(20, 99, 149));
+                break;
+            default:
+                modeLabel.setBackground(new Color(137, 83, 0));
+        }
+        endpointLabel.setText("Server  " + endpoint);
+        endpointLabel.setToolTipText(endpoint);
+        setServerVersion(version);
+        setTitle("Phaser  —  " + modeText + "  —  " + endpoint);
+    }
+
     /**
      * Set the server version string.
      * 
      * @param version The server version string
      */
     public void setServerVersion(String version) {
+        versionLabel.setText("Version  " + version);
         helpDialog.setServerVersion(version);
     }
     
@@ -502,6 +536,10 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        connectionPanel = new javax.swing.JPanel();
+        modeLabel = new javax.swing.JLabel();
+        endpointLabel = new javax.swing.JLabel();
+        versionLabel = new javax.swing.JLabel();
         commandPanel = new javax.swing.JPanel();
         pauseButton = new javax.swing.JButton();
         resumeButton = new javax.swing.JButton();
@@ -550,6 +588,11 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
                 formWindowClosed(evt);
             }
         });
+
+        connectionPanel.setLayout(new java.awt.BorderLayout());
+        connectionPanel.add(modeLabel, java.awt.BorderLayout.WEST);
+        connectionPanel.add(endpointLabel, java.awt.BorderLayout.CENTER);
+        connectionPanel.add(versionLabel, java.awt.BorderLayout.EAST);
 
         commandPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Commands"));
 
@@ -854,6 +897,7 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(connectionPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(commandPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(configPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -865,6 +909,8 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addContainerGap()
+                .addComponent(connectionPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(statusPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(configPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
@@ -906,10 +952,12 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
     private javax.swing.JLabel cavityStartValue;
     private javax.swing.JPanel commandPanel;
     private javax.swing.JPanel configPanel;
+    private javax.swing.JPanel connectionPanel;
     private javax.swing.JLabel continuousLabel;
     private javax.swing.JLabel continuousValue;
     private javax.swing.JLabel correctLabel;
     private javax.swing.JLabel correctValue;
+    private javax.swing.JLabel endpointLabel;
     private javax.swing.JButton helpButton;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel15;
@@ -928,6 +976,7 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
     private javax.swing.JLabel loopCountValue;
     private javax.swing.JLabel maxMomentumErrorValue;
     private javax.swing.JLabel maxPhaseErrorValue;
+    private javax.swing.JLabel modeLabel;
     private javax.swing.JButton newJobButton;
     private javax.swing.JButton pauseButton;
     private javax.swing.JPanel progressPanel;
@@ -938,5 +987,6 @@ public final class PhaserClientFrame extends JFrame implements NotificationListe
     private javax.swing.JTextPane statusMessage;
     private javax.swing.JPanel statusPanel;
     private javax.swing.JButton stopButton;
+    private javax.swing.JLabel versionLabel;
     // End of variables declaration//GEN-END:variables
 }

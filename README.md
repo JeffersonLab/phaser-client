@@ -33,16 +33,20 @@ The client requires Java 11 or later, an RF Phaser server, and an Oracle results
 
 Download from [Releases](https://github.com/JeffersonLab/phaser-client/releases) or [build](https://github.com/JeffersonLab/phaser-client#build) the [distribution](https://github.com/JeffersonLab/phaser-client#release) yourself.
 
-Launch with:
+Run `bin/phaser-client` on Unix or `bin\phaser-client.bat` on Windows. With no arguments, the client uses `server.host` and `server.port` from `config/client.properties`.
 
-UNIX:
+### Choose a server for one launch
+
+Use `--server HOST` to keep the configured port or `--server HOST:PORT` to override both settings. For example, to connect to a local test server on the configured port or on port 3048, run one of these commands.
+
+```sh
+bin/phaser-client --server localhost
+bin/phaser-client --server localhost:3048
 ```
-bin/phaser-client
-```
-Windows:
-```
-bin/phaser-client.bat
-```
+
+The override leaves the configuration file and Oracle connection unchanged. Check that the configured database matches the intended environment. An invalid option or failed connection never causes a retry against the configured host. Use `--help` for usage.
+
+The banner shows the hostname or address used to connect, the port, the server version and the mode reported at startup. The window title repeats the mode and endpoint. `MODE UNKNOWN` means the server did not provide a recognized mode. The mode display does not affect algorithm selection.
 
 ## API
 - [javadocs](https://jeffersonlab.github.io/phaser-client/)

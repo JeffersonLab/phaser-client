@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.util.LinkedHashSet;
 import org.jlab.phaser.exception.CommandException;
 import org.jlab.phaser.model.JobSpecification;
+import org.jlab.phaser.model.ServerMode;
 
 /**
  * A contract for classes to issue commands to the phaser server.
@@ -66,6 +67,11 @@ public interface PhaserServerConsole {
    * @throws CommandException If unable to query the server for it's version string.
    */
   public String serverVersion() throws CommandException;
+
+  /** Return the mode reported by the server, or UNKNOWN if unavailable. */
+  default ServerMode serverMode() {
+    return ServerMode.UNKNOWN;
+  }
 
   /**
    * Stop the phasing process.
