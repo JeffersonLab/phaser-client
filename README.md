@@ -134,10 +134,7 @@ ln -s ${VERSION} PRO
 
 Generally the [configure](https://github.com/JeffersonLab/phaser-client/tree/main#configure) step must be done as the default configs assume localhost.  The deploy script just copies the config from the previous version.  
 
-The steps above will only update the `dev` filesystem.   To update others such as `ops` generally the SQAM runs a sync with:
-```
-/cs/certified/admin/rsync_certified
-```
+Every fiefdom's hosts mount the same `/cs/certified`, so there is nothing to sync to the others: switching `PRO` switches it for all of them at once.
 
 **Note**: The JLab certified app linking system may attempt to use nested relative linking, which [doesn't work with our start script](https://github.com/JeffersonLab/phaser-client/issues/2).  Be sure absolute paths are set.  Generally certified apps are available in a fiefdom user's path by default via this linking.  Currently the app is available on the path as `phaser-client`.
 
