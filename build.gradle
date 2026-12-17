@@ -26,11 +26,20 @@ repositories {
 }
 dependencies {
     implementation 'org.glassfish:javax.json:1.1.4',
-                    'io.netty:netty-all:4.2.4.Final',
+                    // Only the netty modules the code uses, not netty-all, which adds every codec and
+                    // transport, and which Dependabot can't update the parts of
+                    'io.netty:netty-codec-base:4.2.22.Final',
+                    'io.netty:netty-transport:4.2.22.Final',
                     'org.jlab:jlog:5.1.0',
-                    'org.apache.poi:poi:5.4.1',
-                    'org.apache.poi:poi-ooxml:5.4.1',
+                    'org.apache.poi:poi:5.5.1',
+                    'org.apache.poi:poi-ooxml:5.5.1',
                     'com.oracle.database.jdbc:ojdbc11:23.9.0.25.07'
+
+    constraints {
+        implementation('org.apache.logging.log4j:log4j-api:2.26.1') {
+            because 'poi asks for an earlier version, which GHSA-qv9r-c865-cp47 affects'
+        }
+    }
 
     testImplementation 'junit:junit:4.13.2'
 }
